@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>UrbanCart · street style delivered</title>
+  <!-- Font Awesome 6 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- AOS (Animate on scroll) -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, color 0.2s ease;
+      scroll-behavior: smooth;
+    }
+
+    /* ===== LIGHT / DARK VARIABLES ===== */
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f5;
+      --text-primary: #111111;
+      --text-secondary: #333333;
+      --accent: #00c853;        /* neon green base */
+      --accent-glow: #00e676;
+      --card-bg: #ffffff;
+      --border-light: #e0e0e0;
+      --shadow: 0 8px 20px rgba(0,0,0,0.06);
+      --navbar-bg: rgba(255,255,255,0.8);
+      --footer-bg: #111;
+      --footer-text: #eee;
+      --footer-hover: #00c853;
+      --icon-color: #111;        /* icons default dark */
+      --add-btn-bg: #f0f0f0;
+      --add-btn-text: #111;
+    }
+
+    body.dark {
+      --bg-primary: #111111;
+      --bg-secondary: #1e1e1e;
+      --text-primary: #f0f0f0;
+      --text-secondary: #cccccc;
+      --accent: #ff9100;         /* orange accent in dark mode */
+      --accent-glow: #ffb74d;
+      --card-bg: #1e1e1e;
+      --border-light: #2a2a2a;
+      --shadow: 0 8px 20px rgba(0,255,0,0.08);
+      --navbar-bg: rgba(17,17,17,0.8);
+      --footer-bg: #0a0a0a;
+      --footer-text: #ccc;
+      --footer-hover: #ff9100;
+      --icon-color: #ffffff;      /* icons turn white in dark mode */
+      --add-btn-bg: #333333;
+      --add-btn-text: #ffffff;
+    }
+
+    body.dark .logo i { color: var(--accent); }
+    /* force icons to use variable */
+    .nav-actions i, .cart-icon i, .wishlist-icon, .theme-toggle i, .remove-item i {
+      color: var(--icon-color);
+    }
+    body.dark .add-btn {
+      background: var(--add-btn-bg);
+      color: var(--add-btn-text);
+    }
+    body.dark .add-btn i {
+      color: var(--add-btn-text);
+    }
+
+    a { text-decoration: none; color: inherit; }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    /* ===== HEADER / NAVBAR ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(12px);
+      background: var(--navbar-bg);
+      border-bottom: 1px solid var(--border-light);
+      z-index: 1000;
+      padding: 12px 0;
+    }
+
+    .nav-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+    .logo i { color: var(--accent); margin-right: 4px; }
+
+    .nav-links { display: flex; gap: 24px; font-weight: 600; }
+    .nav-links a { position: relative; transition: 0.2s; white-space: nowrap; color: var(--text-primary); }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0%;
+      height: 2px;
+      background: var(--accent);
+      transition: 0.3s;
+    }
+    .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+    .nav-links a.active { color: var(--accent); }
+
+    .hamburger {
+      display: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      color: var(--icon-color);
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .nav-actions i { font-size: 1.3rem; cursor: pointer; transition: transform 0.15s, color 0.2s; }
+    .nav-actions i:hover { color: var(--accent); transform: scale(1.1); }
+
+    .cart-icon { position: relative; }
+    .cart-count {
+      position: absolute;
+      top: -8px;
+      right: -10px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 20px;
+    }
+    .bounce { animation: bounce 0.4s ease; }
+    @keyframes bounce { 0%,100%{ transform: scale(1); } 50%{ transform: scale(1.3); } }
+
+    .theme-toggle {
+      background: transparent;
+      border: 1px solid var(--border-light);
+      border-radius: 40px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .theme-toggle span { font-size: 0.75rem; font-weight: 600; color: var(--text-primary); }
+    .theme-toggle i { color: var(--icon-color); }
+
+    /* mobile drawer */
+    .mobile-nav {
+      position: fixed;
+      top: 70px;
+      left: -280px;
+      width: 260px;
+      height: 100vh;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border-light);
+      padding: 32px 20px;
+      transition: left 0.3s ease;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .mobile-nav.open { left: 0; }
+    .mobile-nav a { font-size: 1.3rem; font-weight: 600; padding: 8px 0; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+    .mobile-nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .menu-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 998;
+      display: none;
+    }
+    .menu-overlay.show { display: block; }
+
+    /* mini cart */
+    .mini-cart {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 340px;
+      max-width: 90vw;
+      height: 100vh;
+      background: var(--card-bg);
+      border-left: 1px solid var(--border-light);
+      box-shadow: -10px 0 30px rgba(0,0,0,0.2);
+      padding: 24px 16px;
+      transition: right 0.3s ease;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+    }
+    .mini-cart.open { right: 0; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .cart-items { flex: 1; overflow-y: auto; }
+    .cart-item { display: flex; gap: 10px; margin-bottom: 16px; border-bottom: 1px dashed var(--border-light); padding-bottom: 12px; }
+    .cart-item-img { width: 50px; height: 60px; object-fit: cover; border-radius: 8px; }
+    .cart-item-details { flex: 1; }
+    .cart-item-title { font-weight: 600; font-size: 0.9rem; }
+    .cart-item-price { color: var(--accent); font-weight: 700; }
+    .remove-item { cursor: pointer; }
+    .cart-total { font-weight: 800; border-top: 1px solid var(--border-light); padding-top: 16px; display: flex; justify-content: space-between; }
+    .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.3); z-index: 1050; display: none; }
+    .overlay.show { display: block; }
+
+    /* ===== HERO ===== */
+    .hero {
+      height: 70vh;
+      min-height: 500px;
+      background: url('Gemini_Generated_Image_xu3zjexu3zjexu3z.png') center/cover no-repeat;
+      background-attachment: fixed;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      margin-bottom: 40px;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(90deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 70%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 600px;
+      padding: 0 20px;
+      margin-right: min(25%, 200px);
+      color: white;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .hero-content h1 { font-size: clamp(2rem, 8vw, 4.5rem); font-weight: 900; line-height: 1.1; text-transform: uppercase; }
+    .hero-content p { font-size: 1.1rem; margin: 16px 0 24px; }
+    .hero .btn {
+      background: var(--accent);
+      border: none;
+      padding: 14px 36px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      border-radius: 50px;
+      color: #111;
+      box-shadow: 0 0 10px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    /* ===== SECTIONS ===== */
+    .section-title { font-size: 2rem; margin: 50px 0 30px; }
+    .category-grid, .product-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .category-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 24px 12px;
+      text-align: center;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow);
+      font-weight: 700;
+      font-size: 1.2rem;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .category-card:hover { transform: scale(1.02); border-color: var(--accent); }
+    .category-card i { font-size: 2.5rem; color: var(--accent); margin-bottom: 12px; }
+
+    .product-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+    }
+    .product-img { width: 100%; aspect-ratio: 1/1.2; object-fit: cover; }
+    .product-info { padding: 12px; }
+    .product-title { font-weight: 700; }
+    .product-price { font-weight: 800; color: var(--accent); }
+    .card-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+    .add-btn {
+      background: var(--add-btn-bg);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 30px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--add-btn-text);
+    }
+    .wishlist-icon { font-size: 1.3rem; cursor: pointer; color: var(--icon-color); }
+    .wishlist-icon.active { color: var(--accent); }
+
+    /* ===== FOOTER with <a> tags ===== */
+    footer {
+      background: var(--footer-bg);
+      color: var(--footer-text);
+      padding: 48px 0 24px;
+      margin-top: 80px;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px 20px;
+    }
+    .footer-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .footer-logo { font-size: 1.8rem; font-weight: 800; margin-bottom: 8px; }
+    .footer-col h4 { font-size: 1.1rem; margin-bottom: 6px; font-weight: 700; }
+    .footer-col a {
+      color: var(--footer-text);
+      text-decoration: none;
+      font-size: 0.95rem;
+      line-height: 1.8;
+      width: fit-content;
+      transition: color 0.2s, transform 0.1s;
+      cursor: pointer;
+    }
+    .footer-col a:hover {
+      color: var(--footer-hover);
+      transform: translateX(4px);
+    }
+
+    /* responsive */
+    @media (max-width: 1024px) {
+      .category-grid, .product-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 800px) {
+      .nav-links { display: none; }
+      .hamburger { display: block; }
+      .category-grid, .product-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-content { margin-right: 5%; }
+    }
+    @media (max-width: 600px) {
+      .theme-toggle span { display: none; }
+      .category-grid, .product-grid { grid-template-columns: 1fr; }
+      .hero-content { align-items: center; text-align: center; margin-right: 0; padding: 0 16px; }
+      .footer-grid { grid-template-columns: 1fr; text-align: center; }
+      .footer-col a { margin: 0 auto; }
+    }
+    @media (max-width: 380px) {
+      .logo { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- overlays -->
+  <div class="menu-overlay" id="menuOverlay"></div>
+  <div class="overlay" id="cartOverlay"></div>
+
+  <!-- mini cart -->
+  <div class="mini-cart" id="miniCart">
+    <div class="cart-header"><span>Your Cart <i class="fas fa-shopping-bag"></i></span><i class="fas fa-times" id="closeCart" style="cursor:pointer;"></i></div>
+    <div class="cart-items" id="cartItemsContainer"></div>
+    <div class="cart-total"><span>Total</span><span id="cartTotal">$0</span></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container nav-container">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button class="hamburger" id="hamburgerBtn" aria-label="menu">☰</button>
+        <div class="logo"><i class="fas fa-crown"></i> URBANCART</div>
+      </div>
+      <div class="nav-links" id="desktopNav">
+        <!-- updated href to actual pages (index.html already active) -->
+        <a href="index.html" data-page="home" class="active">Home</a>
+        <a href="shop.html" data-page="shop">Shop</a>
+        <a href="new.html" data-page="new">New</a>
+        <a href="contact.html" data-page="contact">Contact</a>
+      </div>
+      <div class="nav-actions">
+        <i class="fas fa-heart" id="wishlistNav"></i>
+        <div class="cart-icon" id="cartIcon">
+          <i class="fas fa-shopping-cart"></i>
+          <span class="cart-count" id="cartCount">0</span>
+        </div>
+        <div class="theme-toggle" id="themeToggle">
+          <i class="fas fa-moon"></i>
+          <span>Dark</span>
+        </div>
+      </div>
+    </div>
+    <!-- mobile drawer (href updated) -->
+    <div class="mobile-nav" id="mobileNav">
+      <a href="index.html" data-page="home" class="active">Home</a>
+      <a href="shop.html" data-page="shop">Shop</a>
+      <a href="new.html" data-page="new">New</a>
+      <a href="contact.html" data-page="contact">Contact</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" data-aos="fade-up">
+    <div class="hero-content" data-aos="fade-up" data-aos-delay="200">
+      <h1>STREET STYLE.<br>DELIVERED.</h1>
+      <p>Urban trends redefined — fresh drops every week.</p>
+      <!-- link to shop -->
+      <button class="btn" onclick="window.location.href='shop.html'">SHOP NOW →</button>
+    </div>
+  </section>
+
+  <!-- Categories section -->
+  <div class="container">
+    <h2 class="section-title" data-aos="fade-right">🛍️ Shop by Category</h2>
+    <div class="category-grid" id="categoryGrid"></div>
+  </div>
+
+  <!-- New arrivals section -->
+  <div class="container">
+    <h2 class="section-title" data-aos="fade-right">✨ New Arrivals</h2>
+    <div class="product-grid" id="newArrivalsGrid"></div>
+  </div>
+
+  <!-- Winter Sales / Discount section -->
+  <div class="container">
+    <h2 class="section-title" data-aos="fade-right">❄️ Winter Sales · up to 40% off</h2>
+    <div class="product-grid" id="salesGrid"></div>
+  </div>
+
+  <!-- Footer with CORRECT <a> tags for all pages (typo fixed, proper pages) -->
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <div class="footer-logo"><i class="fas fa-crown"></i> URBANCART</div>
+        <a href="about.html" data-page="about">About Us</a>
+        <a href="careers.html" data-page="careers">Careers</a>
+      </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <a href="new.html" data-page="new">New</a>
+        <a href="sale.html" data-page="sale">Sale</a>
+        <a href="winter.html" data-page="winter">Winter</a>
+      </div>
+      <div class="footer-col">
+        <h4>Info</h4>
+        <a href="contact.html" data-page="contact">Contact</a>    <!-- fixed coontact → contact -->
+        <a href="faq.html" data-page="faq">FAQ</a>
+        <a href="shipping.html" data-page="shipping">Shipping</a>
+      </div>
+      <div class="footer-col">
+        <h4>Follow</h4>
+        <a href="#" data-page="instagram">Instagram</a>
+        <a href="#" data-page="tiktok">TikTok</a>
+        <a href="#" data-page="twitter">Twitter</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script>
+    (function() {
+      AOS.init({ once: true, duration: 700 });
+
+      // ---------- DATA ----------
+      const categories = [
+        { name: 'Hoodies', icon: 'fa-solid fa-vest' },
+        { name: 'Jackets', icon: 'fa-solid fa-shirt' },
+        { name: 'Sneakers', icon: 'fa-solid fa-shoe-prints' },
+        { name: 'Accessories', icon: 'fa-solid fa-hat-cowboy' }
+      ];
+
+      const products = [
+        { id: 1, name: 'Oversized Tee', price: 39, img: 'oversized.webp' },
+        { id: 2, name: 'Cargo Pants', price: 79, img: 'photo-1503342217505-b0a15ec3261c.jpg' },
+        { id: 3, name: 'Hoodie', price: 59, img: 'Hoodie.jpg' },
+        { id: 4, name: 'Cap', price: 29, img: 'accessories.jpg' },
+      ];
+
+      // extended for sales (duplicate with lower prices)
+      const saleProducts = products.map(p => ({ ...p, id: p.id+10, price: Math.round(p.price*0.7) }));
+
+      let cart = JSON.parse(localStorage.getItem('urbanCart')) || [];
+      let wishlist = JSON.parse(localStorage.getItem('urbanWishlist')) || [];
+
+      // DOM elements
+      const categoryGrid = document.getElementById('categoryGrid');
+      const newGrid = document.getElementById('newArrivalsGrid');
+      const salesGrid = document.getElementById('salesGrid');
+      const cartCountSpan = document.getElementById('cartCount');
+      const miniCart = document.getElementById('miniCart');
+      const cartOverlay = document.getElementById('cartOverlay');
+      const closeCart = document.getElementById('closeCart');
+      const cartIcon = document.getElementById('cartIcon');
+      const cartItemsContainer = document.getElementById('cartItemsContainer');
+      const cartTotalSpan = document.getElementById('cartTotal');
+      const themeToggle = document.getElementById('themeToggle');
+      const hamburger = document.getElementById('hamburgerBtn');
+      const mobileNav = document.getElementById('mobileNav');
+      const menuOverlay = document.getElementById('menuOverlay');
+      const desktopNavLinks = document.querySelectorAll('#desktopNav a');
+      const mobileNavLinks = document.querySelectorAll('#mobileNav a');
+
+      // ---------- Navigation: LET BROWSER FOLLOW REAL LINKS ----------
+      // We remove the custom navigateTo override that blocked navigation.
+      // Instead we only set active class based on current page URL.
+      // And we keep the mobile menu close on link click.
+
+      function setActiveFromUrl() {
+        const path = window.location.pathname.split('/').pop() || 'index.html';
+        let currentPage = 'home'; // default
+        if (path.includes('shop.html')) currentPage = 'shop';
+        else if (path.includes('new.html')) currentPage = 'new';
+        else if (path.includes('contact.html')) currentPage = 'contact';
+        else if (path.includes('index.html') || path === '') currentPage = 'home';
+
+        desktopNavLinks.forEach(l => {
+          const page = l.getAttribute('data-page');
+          l.classList.toggle('active', page === currentPage);
+        });
+        mobileNavLinks.forEach(l => {
+          const page = l.getAttribute('data-page');
+          l.classList.toggle('active', page === currentPage);
+        });
+      }
+
+      // close mobile menu when any mobile link is clicked (allow navigation)
+      mobileNavLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          mobileNav.classList.remove('open');
+          menuOverlay.classList.remove('show');
+        });
+      });
+
+      // also desktop categories / etc – but we keep them as normal links.
+      // category cards navigate to shop
+      document.querySelectorAll('.category-card').forEach(c => {
+        c.addEventListener('click', (e) => {
+          e.preventDefault();
+          window.location.href = 'shop.html';
+        });
+      });
+
+      // handle footer links – they have data-page but we let href work.
+      // we just prevent double binding and let default happen.
+      // but we want to keep active state after navigation, set on load.
+
+      // mobile menu toggle
+      hamburger.addEventListener('click', () => {
+        mobileNav.classList.toggle('open');
+        menuOverlay.classList.toggle('show');
+      });
+      menuOverlay.addEventListener('click', () => {
+        mobileNav.classList.remove('open');
+        menuOverlay.classList.remove('show');
+      });
+
+      // ---------- Render Categories ----------
+      categoryGrid.innerHTML = categories.map(cat => `
+        <div class="category-card" data-page="shop">
+          <i class="fas ${cat.icon}"></i>
+          <div>${cat.name}</div>
+        </div>
+      `).join('');
+
+      // ---------- Render Products (generic) ----------
+      function renderProductGrid(container, items) {
+        container.innerHTML = items.map(p => `
+          <div class="product-card" data-aos="fade-up">
+            <img src="${p.img}" alt="${p.name}" class="product-img" loading="lazy">
+            <div class="product-info">
+              <div class="product-title">${p.name}</div>
+              <div class="product-price">$${p.price}</div>
+              <div class="card-actions">
+                <button class="add-btn" data-id="${p.id}" data-name="${p.name}" data-price="${p.price}" data-img="${p.img}"><i class="fas fa-cart-plus"></i> Add</button>
+                <i class="fas fa-heart wishlist-icon ${wishlist.includes(p.id) ? 'active' : ''}" data-id="${p.id}"></i>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderProductGrid(newGrid, products);
+      renderProductGrid(salesGrid, saleProducts);
+
+      // attach events
+      function attachEvents() {
+        document.querySelectorAll('.add-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = Number(btn.dataset.id);
+            const name = btn.dataset.name;
+            const price = Number(btn.dataset.price);
+            const img = btn.dataset.img;
+            addToCart({ id, name, price, img });
+            cartCountSpan.classList.add('bounce');
+            setTimeout(() => cartCountSpan.classList.remove('bounce'), 500);
+          });
+        });
+
+        document.querySelectorAll('.wishlist-icon').forEach(heart => {
+          heart.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = Number(heart.dataset.id);
+            if (wishlist.includes(id)) {
+              wishlist = wishlist.filter(x => x !== id);
+              heart.classList.remove('active');
+            } else {
+              wishlist.push(id);
+              heart.classList.add('active');
+              heart.style.animation = 'pulse 0.3s';
+              setTimeout(() => heart.style.animation = '', 300);
+            }
+            localStorage.setItem('urbanWishlist', JSON.stringify(wishlist));
+          });
+        });
+      }
+      attachEvents();
+
+      // Cart functions
+      function addToCart(product) {
+        const existing = cart.find(item => item.id === product.id);
+        if (existing) existing.qty += 1;
+        else cart.push({ ...product, qty: 1 });
+        updateCart();
+        openCart();
+      }
+
+      function removeFromCart(id) {
+        cart = cart.filter(item => item.id !== id);
+        updateCart();
+      }
+
+      function updateCart() {
+        localStorage.setItem('urbanCart', JSON.stringify(cart));
+        cartCountSpan.innerText = cart.reduce((acc, i) => acc + i.qty, 0);
+        if (cartItemsContainer) {
+          if (cart.length === 0) cartItemsContainer.innerHTML = '<p style="text-align:center;">Your cart is empty</p>';
+          else {
+            cartItemsContainer.innerHTML = cart.map(item => `
+              <div class="cart-item" data-id="${item.id}">
+                <img src="${item.img}" class="cart-item-img">
+                <div class="cart-item-details">
+                  <div class="cart-item-title">${item.name} x${item.qty}</div>
+                  <div class="cart-item-price">$${item.price * item.qty}</div>
+                </div>
+                <i class="fas fa-trash remove-item" data-id="${item.id}"></i>
+              </div>
+            `).join('');
+          }
+          document.querySelectorAll('.remove-item').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const id = Number(btn.dataset.id);
+              const cartItemDiv = btn.closest('.cart-item');
+              cartItemDiv.style.animation = 'fadeOut 0.2s forwards';
+              setTimeout(() => removeFromCart(id), 180);
+            });
+          });
+        }
+        const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+        if (cartTotalSpan) cartTotalSpan.innerText = `$${total}`;
+      }
+
+      function openCart() { miniCart.classList.add('open'); cartOverlay.classList.add('show'); }
+      function closeCartFunc() { miniCart.classList.remove('open'); cartOverlay.classList.remove('show'); }
+
+      cartIcon.addEventListener('click', openCart);
+      closeCart.addEventListener('click', closeCartFunc);
+      cartOverlay.addEventListener('click', closeCartFunc);
+
+      // Theme toggle
+      themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        const icon = themeToggle.querySelector('i');
+        const span = themeToggle.querySelector('span');
+        if (document.body.classList.contains('dark')) {
+          icon.className = 'fas fa-sun';
+          span.innerText = 'Light';
+        } else {
+          icon.className = 'fas fa-moon';
+          span.innerText = 'Dark';
+        }
+      });
+
+      // init
+      updateCart();
+      setActiveFromUrl(); // set active based on actual page
+
+      // style for fadeout
+      const style = document.createElement('style');
+      style.innerHTML = `@keyframes fadeOut { to { opacity:0; transform:translateX(20px); } }`;
+      document.head.appendChild(style);
+
+      // Fix for double event on add-btn inside product cards after rerender? we call attachEvents also after dynamic? not needed because we only render once. 
+      // But if you want to be safe we could reattach but not necessary here.
+    })();
+  </script>
+</body>
+</html>
